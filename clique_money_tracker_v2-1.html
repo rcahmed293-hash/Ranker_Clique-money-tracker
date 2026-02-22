@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clique Money Tracker</title>
+<style>
+body {font-family: Arial; background:#0f0f0f; color:white; margin:0; padding:20px;}
+.container{max-width:600px;margin:auto;}
+.card{background:#1c1c1c;padding:15px;border-radius:12px;margin-bottom:15px;}
+input,button{padding:10px;border-radius:8px;border:none;margin-bottom:8px;}
+input{width:100%;}
+button{cursor:pointer}
+.add{background:#16a34a;color:white;width:100%;}
+.member{display:flex;justify-content:space-between;align-items:center;background:#2a2a2a;padding:8px;border-radius:8px;margin-bottom:6px;}
+.total{background:#15803d;font-size:20px;font-weight:bold;display:flex;justify-content:space-between;}
+.small{font-size:12px;color:#ccc}
+.btn{margin-left:5px}
+.edit{background:#2563eb;color:white}
+.delete{background:#dc2626;color:white}
+.export{background:#9333ea;color:white;width:100%}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Clique Money Tracker</h2>
+
+<div class="card">
+<input id="name" placeholder="Member name">
+<input id="amount" type="number" placeholder="Amount paid">
+<input id="date" type="date">
+<button class="add" onclick="addMember()">Add Payment</button>
+</div>
+
+<div class="card">
+<h3>Members / History</h3>
+<div id="list"></div>
+</div>
+
+<div class="card total">
+<span>Total</span>
+<span id="total">₵0</span>
+</div>
+
+<div class="card">
+<button class="export" onclick="exportCSV()">Export to Excel</button>
+</div>
+</div>
+
+<script>
+let members = JSON.parse(localStorage.getItem("clique_members") || "[]");
+
+function save(){localStorage.setItem("clique_members",JSON.stringify(members));}
+
+function render(){
+ const list=document.getElementById("list");
+ list.innerHTML="";
+ let total=0;
+ members.forEach((m,i)=>{
+  total+=m.money;
+  const div=document.createElement("div");
+  div.className="member";
+  div.innerHTML=`
+   <div>
+    <div><b>${m.name}</b></div>
+    <div class="small">₵ ${m.money} • ${m.date||""}</div>
+   </div>
+   <div>
+    <button class="edit btn" onclick="editMember(${i})">Edit</button>
+    <button class="delete btn" onclick="removeMember(${i})">X</button>
+   </div>`;
+  list.appendChild(div);
+ });
+ document.getElementById("total").textContent="₵"+total;
+}
+
+function addMember(){
+ const name=document.getElementById("name").value.trim();
+ const amount=Number(document.getElementById("amount").value);
+ const date=document.getElementById("date").value;
+ if(!name||!amount)return;
+ members.push({name,money:amount,date});
+ save();render();
+ name.value="";amount.value="";
+ document.getElementById("name").value="";
+ document.getElementById("amount").value="";
+}
+
+function removeMember(i){members.splice(i,1);save();render();}
+
+function editMember(i){
+ const m=members[i];
+ const name=prompt("Edit name",m.name);
+ const money=prompt("Edit amount",m.money);
+ const date=prompt("Edit date (YYYY-MM-DD)",m.date||"");
+ if(name&&money){
+  members[i]={name,money:Number(money),date};
+  save();render();
+ }
+}
+
+function exportCSV(){
+ let csv="Name,Amount,Date\n";
+ members.forEach(m=>{csv+=`${m.name},${m.money},${m.date||""}\n`;});
+ const blob=new Blob([csv],{type:"text/csv"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="clique_money.csv";
+ a.click();
+}
+
+render();
+</script>
+</body>
+</html>
